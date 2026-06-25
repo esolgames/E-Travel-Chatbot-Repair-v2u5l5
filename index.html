@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Travel Chatbot Repair</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* slate-900 */
+            touch-action: manipulation;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            /* Use dynamic viewport height if available */
+            height: 100dvh; 
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Mobile Device Mockup Container */
+        .device-frame {
+            width: 100%;
+            height: 100%;
+            max-width: 420px;
+            background-color: #f8fafc; /* slate-50 */
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @media (min-width: 421px) {
+            .device-frame {
+                height: 90vh;
+                border-radius: 2.5rem;
+                border: 8px solid #1e293b;
+                overflow: hidden;
+            }
+        }
+
+        /* Chat Bubbles */
+        .chat-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            scroll-behavior: smooth;
+            /* Hide scrollbar */
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .chat-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform-origin: bottom;
+            opacity: 0;
+            transform: translateY(20px) scale(0.95);
+        }
+
+        .bubble-bot {
+            background-color: #e2e8f0; /* slate-200 */
+            color: #1e293b; /* slate-800 */
+            border-bottom-left-radius: 4px;
+            align-self: flex-start;
+        }
+
+        .bubble-system {
+            background-color: #fff1f2; /* rose-50 */
+            color: #be123c; /* rose-700 */
+            border: 1px solid #fecdd3; /* rose-200 */
+            border-bottom-left-radius: 4px;
+            align-self: flex-start;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .bubble-user {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7); /* sky-500 to sky-600 */
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+            align-self: flex-end;
+            box-shadow: 0 4px 6px -1px rgba(2, 132, 199, 0.2);
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+            background-color: #e2e8f0;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+            align-self: flex-start;
+            animation: popIn 0.2s ease-out forwards;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Input Area with high padding */
+        .input-wrapper {
+            background-color: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 1rem;
+            /* This padding ensures the input sits high on the screen, 
+               avoiding keyboard overlap issues on mobile devices */
+            padding-bottom: max(1rem, 15vh); 
+            box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.05);
+            z-index: 10;
+        }
+
+        .input-field {
+            width: 100%;
+            background-color: #f1f5f9;
+            border: 2px solid #cbd5e1;
+            border-radius: 1.5rem;
+            padding: 12px 16px;
+            padding-right: 50px; /* Space for button */
+            font-size: 1rem;
+            color: #1e293b;
+            transition: all 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #0ea5e9;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.1);
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 1.5rem;
+            top: 1.3rem;
+            width: 36px;
+            height: 36px;
+            background-color: #0ea5e9;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .send-btn:active {
+            transform: scale(0.9);
+        }
+        .send-btn:disabled {
+            background-color: #cbd5e1;
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Error Shake */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); border-color: #ef4444; }
+            40% { transform: translateX(5px); border-color: #ef4444; }
+            60% { transform: translateX(-5px); border-color: #ef4444; }
+            80% { transform: translateX(5px); border-color: #ef4444; }
+        }
+        .shake-error {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Wallet Coin Animation */
+        @keyframes coinSpin {
+            0% { transform: scale(1) rotateY(0deg); color: #f59e0b; }
+            50% { transform: scale(1.3) rotateY(180deg); color: #fbbf24; text-shadow: 0 0 10px #fcd34d; }
+            100% { transform: scale(1) rotateY(360deg); color: #f59e0b; }
+        }
+        .anim-coin {
+            animation: coinSpin 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="device-frame">
+        
+        <!-- Header -->
+        <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-20 shrink-0 shadow-sm relative">
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-10 h-10 bg-sky-100 rounded-full flex items-center justify-center text-xl shadow-inner border border-sky-200">
+                        🤖
+                    </div>
+                    <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>
+                </div>
+                <div class="flex flex-col">
+                    <h1 class="font-bold text-slate-800 text-sm leading-tight tracking-wide">TravelBot Assist</h1>
+                    <span class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">Online</span>
+                </div>
+            </div>
+            
+            <!-- Reward Wallet -->
+            <div class="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-inner">
+                <span id="wallet-icon" class="text-sm">🪙</span>
+                <span id="wallet-balance" class="font-bold font-mono-code text-sm">0</span>
+            </div>
+        </header>
+
+        <!-- Chat History -->
+        <main id="chat-history" class="chat-scroll bg-slate-50 relative">
+            <div class="text-center w-full mt-2 mb-2 shrink-0">
+                <span class="bg-slate-200/80 text-slate-500 text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full">Support Ticket Opened</span>
+            </div>
+            <!-- Messages injected dynamically -->
+        </main>
+
+        <!-- Typing Indicator Template -->
+        <template id="tpl-typing">
+            <div class="typing-indicator" id="typing-bubble">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+        </template>
+
+        <!-- Input Area -->
+        <footer class="input-wrapper relative">
+            <p id="hint-text" class="absolute -top-6 left-0 w-full text-center text-xs font-bold text-slate-400 uppercase tracking-widest opacity-0 transition-opacity">
+                Type the fixed sentence
+            </p>
+            <div class="relative w-full">
+                <input 
+                    type="text" 
+                    id="chat-input" 
+                    class="input-field" 
+                    placeholder="Type repaired message..." 
+                    autocomplete="off" 
+                    spellcheck="false"
+                    disabled
+                >
+                <button id="btn-send" class="send-btn" disabled>
+                    <svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path></svg>
+                </button>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Success Completion Modal -->
+    <div id="end-modal" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-6">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="text-7xl mb-4 drop-shadow-md">✈️</div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Systems Online!</h2>
+            <p class="text-slate-500 mb-8 font-medium">You successfully unscrambled all the corrupted travel questions and earned <span id="final-score" class="font-bold text-amber-500">0</span> tokens.</p>
+            <button onclick="location.reload()" class="w-full bg-sky-500 hover:bg-sky-400 text-white font-bold py-4 rounded-2xl transition-colors shadow-[0_4px_15px_rgba(14,165,233,0.4)] text-lg active:scale-95">
+                Take Another Shift
+            </button>
+        </div>
+    </div>
+
+    <!-- Audio and Logic -->
+    <script>
+        // --- GAME DATA ---
+        // Based on the question-unscrambling practice in Section 1
+        const chatScenarios = [
+            {
+                jumbled: "go to / Miami / How often / trains / do / ?",
+                expected: "How often do trains go to Miami?"
+            },
+            {
+                jumbled: "does / it / San Francisco / How long / take / to get to / ?",
+                expected: "How long does it take to get to San Francisco?"
+            },
+            {
+                jumbled: "to drive to / take / does / it / Detroit / How long / ?",
+                expected: "How long does it take to drive to Detroit?"
+            },
+            {
+                jumbled: "go to / does / the bus / How often / Boston / ?",
+                expected: "How often does the bus go to Boston?"
+            },
+            {
+                jumbled: "do / you / your relatives / visit / How often / in Houston / ?",
+                expected: "How often do you visit your relatives in Houston?"
+            },
+            {
+                jumbled: "do / stay / you / Where / usually / ?",
+                expected: "Where do you usually stay?"
+            }
+        ];
+
+        let currentIndex = 0;
+        let walletTokens = 0;
+        let isBotTyping = false;
+        let waitingForUser = false;
+        let currentAttempts = 0;
+
+        // DOM Elements
+        const chatHistory = document.getElementById('chat-history');
+        const chatInput = document.getElementById('chat-input');
+        const btnSend = document.getElementById('btn-send');
+        const tplTyping = document.getElementById('tpl-typing');
+        const walletBalance = document.getElementById('wallet-balance');
+        const walletIcon = document.getElementById('wallet-icon');
+        const hintText = document.getElementById('hint-text');
+
+        // --- AUDIO SYSTEM ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playPopSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function playCoinSound() {
+            initAudio();
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(987.77, audioCtx.currentTime); // B5
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.1); // E6
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime + 0.1);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc1.start(audioCtx.currentTime);
+            osc1.stop(audioCtx.currentTime + 0.1);
+            osc2.start(audioCtx.currentTime + 0.1);
+            osc2.stop(audioCtx.currentTime + 0.3);
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+            
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.3, audioCtx.currentTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playWinSound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; 
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const startTime = audioCtx.currentTime + (i * 0.1);
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        // --- CORE CHAT LOGIC ---
+
+        function initGame() {
+            // Event Listeners
+            btnSend.addEventListener('click', handleUserSubmit);
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!btnSend.disabled) handleUserSubmit();
+                }
+            });
+            
+            chatInput.addEventListener('input', () => {
+                btnSend.disabled = chatInput.value.trim() === '';
+                chatInput.classList.remove('shake-error', 'border-red-500');
+            });
+
+            // Start first interaction
+            setTimeout(triggerBotSequence, 800);
+        }
+
+        function scrollToBottom() {
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        function showTyping() {
+            isBotTyping = true;
+            const clone = tplTyping.content.cloneNode(true);
+            chatHistory.appendChild(clone);
+            scrollToBottom();
+        }
+
+        function hideTyping() {
+            isBotTyping = false;
+            const indicator = document.getElementById('typing-bubble');
+            if (indicator) indicator.remove();
+        }
+
+        function appendMessage(content, type) {
+            const bubble = document.createElement('div');
+            bubble.className = `bubble bubble-${type}`;
+            
+            if (type === 'system') {
+                bubble.innerHTML = `⚠️ SYSTEM ALERT<br><span class="opacity-80 text-xs mt-1 block">Corrupted request string:</span><br>${content}`;
+            } else {
+                bubble.innerHTML = content;
+            }
+            
+            chatHistory.appendChild(bubble);
+            
+            if (type !== 'user') playPopSound();
+            scrollToBottom();
+            return bubble;
+        }
+
+        async function triggerBotSequence() {
+            if (currentIndex >= chatScenarios.length) {
+                endGame();
+                return;
+            }
+
+            const data = chatScenarios[currentIndex];
+            currentAttempts = 0;
+
+            showTyping();
+            await sleep(1000);
+            hideTyping();
+
+            appendMessage("I'm receiving a broken customer inquiry. Can you reconstruct this into a proper question?", 'bot');
+            
+            await sleep(600);
+            
+            appendMessage(data.jumbled, 'system');
+            
+            unlockInput();
+        }
+
+        function unlockInput() {
+            waitingForUser = true;
+            chatInput.disabled = false;
+            chatInput.focus();
+            hintText.style.opacity = '1';
+        }
+
+        function lockInput() {
+            waitingForUser = false;
+            chatInput.disabled = true;
+            btnSend.disabled = true;
+            hintText.style.opacity = '0';
+        }
+
+        async function handleUserSubmit() {
+            if (!waitingForUser) return;
+            
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            lockInput();
+            initAudio(); // Unlock audio context
+            chatInput.value = '';
+
+            const userBubble = appendMessage(text, 'user');
+            await sleep(600);
+
+            const data = chatScenarios[currentIndex];
+            
+            // Normalize spaces for comparison, but strict on caps and punctuation
+            const normalizedInput = text.replace(/\s+/g, ' ').trim();
+            
+            if (normalizedInput === data.expected) {
+                // CORRECT
+                handleSuccess(userBubble);
+            } else {
+                // INCORRECT
+                handleError();
+            }
+        }
+
+        async function handleSuccess(userBubble) {
+            // Success visual on bubble
+            userBubble.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+            userBubble.style.boxShadow = '0 4px 15px rgba(16, 185, 129, 0.4)';
+            
+            showTyping();
+            await sleep(800);
+            hideTyping();
+            
+            const responses = [
+                "Excellent question! Let me check the schedule...",
+                "Perfectly translated. Searching database now...",
+                "Syntax accepted. Fetching travel options...",
+                "Great job! I'll process that inquiry."
+            ];
+            appendMessage(responses[Math.floor(Math.random() * responses.length)], 'bot');
+            
+            // Update Wallet
+            await sleep(400);
+            playCoinSound();
+            walletTokens += 50;
+            walletBalance.innerText = walletTokens;
+            walletIcon.classList.remove('anim-coin');
+            void walletIcon.offsetWidth; // reflow
+            walletIcon.classList.add('anim-coin');
+
+            await sleep(1500);
+            currentIndex++;
+            triggerBotSequence();
+        }
+
+        async function handleError() {
+            currentAttempts++;
+            playErrorSound();
+            
+            chatInput.classList.add('shake-error', 'border-red-500');
+            setTimeout(() => chatInput.classList.remove('shake-error', 'border-red-500'), 400);
+
+            showTyping();
+            await sleep(800);
+            hideTyping();
+
+            const data = chatScenarios[currentIndex];
+
+            if (currentAttempts >= 3) {
+                appendMessage(`Diagnostic hint: The exact sentence is <b>"${data.expected}"</b>`, 'bot');
+            } else {
+                appendMessage("Syntax Error. Please ensure proper capitalization at the beginning and a question mark (?) at the end. Try again.", 'bot');
+            }
+            
+            await sleep(500);
+            unlockInput();
+        }
+
+        function endGame() {
+            playWinSound();
+            document.getElementById('final-score').innerText = walletTokens;
+            
+            const modal = document.getElementById('end-modal');
+            const content = document.getElementById('modal-content');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            setTimeout(() => {
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 50);
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Boot
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
